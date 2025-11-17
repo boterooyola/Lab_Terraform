@@ -1,0 +1,46 @@
+name: Terraform Validation
+
+on:
+  pull_request:
+    branches: [ main ]
+    paths:
+      - 'infrastructure/**'
+      - '.github/workflows/terraform-validate.yml'
+  push:
+    branches: [ main ]
+    paths:
+      - 'infrastructure/**'
+
+jobs:
+  validate:
+    name: Validate Terraform
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v2
+        with:
+          terraform_version: 1.6.0
+
+      - name: Terraform Format Check
+        working-directory: ./infrastructure
+        run: terraform fmt -check -recursive
+
+      - name: Terraform Init
+        working-directory: ./infrastructure
+        run: terraform init -backend=false
+
+      - name: Terraform Validate
+        working-directory: ./infrastructure
+        run: terraform validate
+
+      - name: Check for sensitive data
+        run: |
+          if grep -r "subscription_id.*=.*\"[0-9a-f]" infrastructure/*.tfvars 2>/dev/null; then
+            echo "ERROR: Credenciales encontradas en archivos tfvars"
+            exit 1
+          fi
+          echo "OK: No se encontraron credenciales"

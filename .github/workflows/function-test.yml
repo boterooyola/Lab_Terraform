@@ -1,0 +1,38 @@
+name: Function Tests
+
+on:
+  pull_request:
+    branches: [ main ]
+    paths:
+      - 'function/**'
+      - '.github/workflows/function-test.yml'
+  push:
+    branches: [ main ]
+    paths:
+      - 'function/**'
+
+jobs:
+  test:
+    name: Test Function
+    runs-on: ubuntu-latest
+    
+    strategy:
+      matrix:
+        node-version: [18.x, 20.x]
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+
+      - name: Setup Node.js ${{ matrix.node-version }}
+        uses: actions/setup-node@v3
+        with:
+          node-version: ${{ matrix.node-version }}
+
+      - name: Run local tests
+        working-directory: ./function
+        run: node test.js
+
+      - name: Check code syntax
+        working-directory: ./function
+        run: node --check index.js

@@ -1,0 +1,27 @@
+# Ejemplo de configuración de variables para Terraform
+# Copia este archivo a terraform.tfvars y actualiza los valores
+
+# REQUERIDO: ID de tu suscripción de Azure
+# Obtener con: az account show --query id --output tsv
+azure_subscription_id = "00000000-0000-0000-0000-000000000000"
+
+# REQUERIDO: Nombre base de la aplicación (3-15 caracteres)
+app_name = "myfunction"
+
+# Ambiente de despliegue (dev, staging, prod)
+environment = "dev"
+
+# Región de Azure
+# Recomendado para Colombia: "Brazil South"
+# Alternativa: "East US 2"
+azure_region = "Brazil South"
+
+# Versión de Node.js runtime
+function_runtime = "~18"
+
+# Etiquetas adicionales para los recursos (opcional)
+tags = {
+  Owner   = "DevOps Team"
+  Project = "Azure Functions Lab"
+  Cost    = "Development"
+}
