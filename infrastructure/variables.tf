@@ -7,7 +7,7 @@ variable "azure_subscription_id" {
 variable "app_name" {
   type        = string
   description = "Nombre base de la aplicacion"
-  
+
   validation {
     condition     = length(var.app_name) >= 3 && length(var.app_name) <= 15
     error_message = "El nombre debe tener entre 3 y 15 caracteres."
@@ -18,7 +18,7 @@ variable "environment" {
   type        = string
   description = "Ambiente de despliegue"
   default     = "dev"
-  
+
   validation {
     condition     = contains(["dev", "staging", "prod"], var.environment)
     error_message = "El ambiente debe ser: dev, staging o prod."

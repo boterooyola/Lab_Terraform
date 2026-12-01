@@ -1,4 +1,3 @@
-// Configuración de host.json para Azure Functions
 {
     "version": "2.0",
     "logging": {

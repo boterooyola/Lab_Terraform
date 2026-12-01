@@ -1,53 +1,57 @@
-// Script simple para probar la función localmente
+// Pruebas unitarias de la funcion HTTP, sin dependencias externas.
+// Se ejecutan con: node test.js (sale con codigo 1 si alguna falla)
+const assert = require('node:assert/strict');
 const functionHandler = require('./index.js');
 
-// Simular contexto de Azure Functions
-const context = {
-    log: (msg) => console.log('[LOG]', msg),
-    res: null
-};
-
-// Función de prueba
-async function runTests() {
-    console.log('=== Iniciando pruebas locales ===\n');
-
-    // Test 1: GET sin parámetros
-    console.log('Test 1: GET sin parámetros');
-    const req1 = {
-        method: 'GET',
-        query: {},
-        body: null
-    };
-    await functionHandler(context, req1);
-    console.log('Response:', JSON.stringify(context.res, null, 2));
-    console.log('');
-
-    // Test 2: GET con parámetro name
-    console.log('Test 2: GET con parámetro name');
-    const req2 = {
-        method: 'GET',
-        query: { name: 'Azure' },
-        body: null
-    };
-    await functionHandler(context, req2);
-    console.log('Response:', JSON.stringify(context.res, null, 2));
-    console.log('');
-
-    // Test 3: POST con body
-    console.log('Test 3: POST con body JSON');
-    const req3 = {
-        method: 'POST',
-        query: {},
-        body: { name: 'Terraform' }
-    };
-    await functionHandler(context, req3);
-    console.log('Response:', JSON.stringify(context.res, null, 2));
-    console.log('');
-
-    console.log('=== Pruebas completadas ===');
+function createContext() {
+    return { log: () => {}, res: null };
 }
 
-runTests().catch(err => {
-    console.error('Error en las pruebas:', err);
-    process.exit(1);
-});
+async function invoke(req) {
+    const context = createContext();
+    await functionHandler(context, req);
+    return { res: context.res, body: JSON.parse(context.res.body) };
+}
+
+const tests = [
+    ['GET sin parametros devuelve el mensaje de ayuda', async () => {
+        const { res, body } = await invoke({ method: 'GET', query: {}, body: null });
+        assert.equal(res.status, 200);
+        assert.equal(res.headers['Content-Type'], 'application/json');
+        assert.match(body.message, /Provide a 'name' parameter/);
+        assert.equal(body.method, 'GET');
+        assert.ok(!Number.isNaN(Date.parse(body.timestamp)), 'timestamp debe ser una fecha ISO');
+    }],
+    ['GET con name en la query devuelve ese id', async () => {
+        const { res, body } = await invoke({ method: 'GET', query: { name: 'Azure' }, body: null });
+        assert.equal(res.status, 200);
+        assert.equal(body.id, 'Azure');
+        assert.equal(body.method, 'GET');
+        assert.equal(body.message, undefined);
+    }],
+    ['POST con name en el body devuelve ese id', async () => {
+        const { res, body } = await invoke({ method: 'POST', query: {}, body: { name: 'Terraform' } });
+        assert.equal(res.status, 200);
+        assert.equal(body.id, 'Terraform');
+        assert.equal(body.method, 'POST');
+    }],
+    ['La query tiene prioridad sobre el body', async () => {
+        const { body } = await invoke({ method: 'POST', query: { name: 'query' }, body: { name: 'body' } });
+        assert.equal(body.id, 'query');
+    }],
+];
+
+(async () => {
+    let failed = 0;
+    for (const [name, test] of tests) {
+        try {
+            await test();
+            console.log(`ok - ${name}`);
+        } catch (err) {
+            failed++;
+            console.error(`FAIL - ${name}\n  ${err.message}`);
+        }
+    }
+    console.log(`\n${tests.length - failed}/${tests.length} pruebas pasaron`);
+    process.exit(failed ? 1 : 0);
+})();
